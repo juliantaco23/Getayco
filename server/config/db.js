@@ -6,7 +6,7 @@ const SessionModel = require('../models/session.model')
 const WorkerModel = require('../models/worker.model')
 const FileModel = require('../models/file.model')
 const ServiceModel = require('../models/service.model')
-
+const ProjectWorkerModel = require('../models/project_workers.model')
 console.log("DATABASE CONNECTION", process.env.DATA_BASE_HOST, process.env.DATA_BASE_USER, process.env.DATA_BASE_PASSWORD, process.env.DATA_BASE_SCHEME, process.env.DATA_BASE_PORT)
 
 const dbConfig = {
@@ -40,22 +40,37 @@ const sequelize = new Sequelize(dbConfig.DB, dbConfig.USER, dbConfig.PASSWORD, {
   logging: false,
 })
 SQ.sequelize = sequelize;
+
+// Definir modelos
 const Project = ProjectModel(sequelize, Sequelize)
 const Admin = AdminModel(sequelize, Sequelize)
 const Session = SessionModel(sequelize, Sequelize)
 const Worker = WorkerModel(sequelize, Sequelize)
 const File = FileModel(sequelize, Sequelize)
 const Service = ServiceModel(sequelize, Sequelize)
+const ProjectWorker = ProjectWorkerModel(sequelize, Sequelize)
+
+// Almacenar modelos en un objeto para poder referenciarlos en las asociaciones
+const db = {
+  Project,
+  Admin,
+  Session,
+  Worker,
+  File,
+  Service,
+  ProjectWorker,
+  sequelize
+};
+
+// Aplicar las asociaciones
+Object.keys(db).forEach((modelName) => {
+  if (db[modelName].associate && typeof db[modelName].associate === 'function') {
+    db[modelName].associate(db);
+  }
+});
 
 sequelize.sync({ force: false }).then(() => {
   console.log('Tablas sincronizadas')
 })
  
-module.exports = {
-  Project,
-  Session,
-  Worker,
-  File,
-  Service,
-  Admin,
-}
+module.exports = db;

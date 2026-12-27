@@ -8,6 +8,7 @@ const { validateAdminToken } = require('../middlewares/validateToken');
 
 // Crear un nuevo proyecto
 router.post('/create', [
+  validateAdminToken,
   check('name', 'Project name is required').not().isEmpty(),
   validateFields
 ], projectController.createProject);

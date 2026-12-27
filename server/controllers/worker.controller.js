@@ -73,15 +73,24 @@ const getWorkerSessions = async (req, res) => {
   }
 }
 
-const getWorkerProjects = async (req, res) => {
-  const { id } = req.params
+const createSession = async (req, res) => {
+  const { id } = req.params;
   try {
-    const projects = await Project.findAll({ where: { worker_id: id } })
-    return res.status(200).json({ projects })
+    const worker = await Worker.findByPk(id);
+    if (!worker) {
+      return res.status(404).json({ message: 'Worker not found' });
+    }
+
+    const session = await Session.create({
+      ...req.body,
+      worker_id: id
+    });
+
+    return res.status(201).json({ session });
   } catch (error) {
-    errorServer(res, error)
+    errorServer(res, error);
   }
-}
+};
 
 module.exports = {
   getWorkerByName,
@@ -91,5 +100,5 @@ module.exports = {
   updateWorker,
   deleteWorker,
   getWorkerSessions,
-  getWorkerProjects,
+  createSession
 }
