@@ -1,0 +1,30 @@
+# Reglas para el agente
+
+- SPEC.md es la fuente de verdad. No agregues funciones fuera de él. Si algo es ambiguo, pregunta.
+- ../archivo/getayco-modernization-spec.md es la primera version del spec para esta reconstruccion, no es la fuente de verdad usalo solo para referencia
+- - Referencias de solo lectura: ../ref-back y ../getaycoadmin. No copies código sin revisarlo ni leas sus .env.
+- Trabaja solo en la rama reconstruction. Haz push solo cuando yo lo pida.
+- Idioma de la interfaz: español (Colombia). Código y nombres de tablas: inglés o como aparecen en SPEC.md.
+- JavaScript. Estructura: api/, web/, seed/, deploy/.
+- Cambios de base de datos solo con migraciones.
+- Cada endpoint nuevo lleva validación, autorización y pruebas (incluida la de acceso denegado).
+- No leas ni imprimas archivos .env. No inventes credenciales reales.
+- Antes de terminar: ejecuta pruebas, lint y build, y muestra el resultado. No digas que algo funciona sin haberlo ejecutado.
+- No desactives ni borres pruebas para que pasen.
+- Al cerrar una sesión actualiza PROGRESS.md (hecho, pendiente, decisiones, cómo correrlo) y propón el mensaje de commit.
+
+## Comandos
+Desde la raíz del repositorio:
+
+- `npm install`: instala las dependencias de `api/` y `web/`.
+- Copiar `.env.example` a `.env` y completar las variables (como mínimo las credenciales de MySQL). No versionar `.env`.
+- `docker compose up -d db`: inicia MySQL 8.4 en `127.0.0.1`. Con un volumen nuevo crea también `DB_NAME_TEST` y otorga permisos al usuario de la aplicación.
+- `npm run dev`: inicia la API en `http://localhost:3000` y la web en `http://localhost:5173`.
+- `npm run dev:api` y `npm run dev:web`: inician cada servicio por separado.
+- `curl.exe http://localhost:3000/health`: consulta el estado de la API y la base.
+- `npm run db:migrate`: aplica las migraciones pendientes.
+- `npm run db:migrate:undo`: revierte la última migración aplicada.
+- `npm test`: ejecuta las pruebas de API contra `DB_NAME_TEST` y las de web. La base de prueba debe terminar en `_test`.
+- `npm run lint`: ejecuta ESLint en todo el repositorio.
+- `npm run build`: construye la web para producción.
+- `docker compose down`: detiene el contenedor de MySQL sin borrar el volumen. No usar `-v` si hay datos que conservar.
