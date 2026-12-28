@@ -1,0 +1,93 @@
+import { sequelize } from '../db/sequelize.js';
+import { defineUser } from './user.js';
+import { defineWorker } from './worker.js';
+import { defineOffice } from './office.js';
+import { defineCatalogItem } from './catalog-item.js';
+import { defineCase } from './case.js';
+import { defineCaseActivity } from './case-activity.js';
+import { defineCaseWorker } from './case-worker.js';
+import { defineWorkSession } from './work-session.js';
+import { defineFile } from './file.js';
+
+export function createModels(db = sequelize) {
+  const User = defineUser(db);
+  const Worker = defineWorker(db);
+  const Office = defineOffice(db);
+  const CatalogItem = defineCatalogItem(db);
+  const Case = defineCase(db);
+  const CaseActivity = defineCaseActivity(db);
+  const CaseWorker = defineCaseWorker(db);
+  const WorkSession = defineWorkSession(db);
+  const File = defineFile(db);
+
+  Office.hasMany(Case, { as: 'cases', foreignKey: 'office_id' });
+  Case.belongsTo(Office, { as: 'office', foreignKey: 'office_id' });
+
+  User.hasMany(Case, { as: 'created_cases', foreignKey: 'created_by' });
+  Case.belongsTo(User, { as: 'creator', foreignKey: 'created_by' });
+
+  Case.belongsToMany(CatalogItem, {
+    through: CaseActivity,
+    as: 'activities',
+    foreignKey: 'case_id',
+    otherKey: 'catalog_item_id',
+  });
+  CatalogItem.belongsToMany(Case, {
+    through: CaseActivity,
+    as: 'cases',
+    foreignKey: 'catalog_item_id',
+    otherKey: 'case_id',
+  });
+  Case.hasMany(CaseActivity, { as: 'case_activities', foreignKey: 'case_id' });
+  CaseActivity.belongsTo(Case, { as: 'case', foreignKey: 'case_id' });
+  CatalogItem.hasMany(CaseActivity, { as: 'case_activities', foreignKey: 'catalog_item_id' });
+  CaseActivity.belongsTo(CatalogItem, { as: 'catalog_item', foreignKey: 'catalog_item_id' });
+
+  Case.belongsToMany(Worker, {
+    through: CaseWorker,
+    as: 'workers',
+    foreignKey: 'case_id',
+    otherKey: 'worker_id',
+  });
+  Worker.belongsToMany(Case, {
+    through: CaseWorker,
+    as: 'cases',
+    foreignKey: 'worker_id',
+    otherKey: 'case_id',
+  });
+  Case.hasMany(CaseWorker, { as: 'case_workers', foreignKey: 'case_id' });
+  CaseWorker.belongsTo(Case, { as: 'case', foreignKey: 'case_id' });
+  Worker.hasMany(CaseWorker, { as: 'case_workers', foreignKey: 'worker_id' });
+  CaseWorker.belongsTo(Worker, { as: 'worker', foreignKey: 'worker_id' });
+
+  Case.hasMany(WorkSession, { as: 'sessions', foreignKey: 'case_id' });
+  WorkSession.belongsTo(Case, { as: 'case', foreignKey: 'case_id' });
+  Worker.hasMany(WorkSession, { as: 'sessions', foreignKey: 'worker_id' });
+  WorkSession.belongsTo(Worker, { as: 'worker', foreignKey: 'worker_id' });
+  CatalogItem.hasMany(WorkSession, { as: 'sessions', foreignKey: 'catalog_item_id' });
+  WorkSession.belongsTo(CatalogItem, { as: 'catalog_item', foreignKey: 'catalog_item_id' });
+
+  User.hasMany(WorkSession, { as: 'edited_sessions', foreignKey: 'edited_by' });
+  WorkSession.belongsTo(User, { as: 'editor', foreignKey: 'edited_by' });
+  User.hasMany(WorkSession, { as: 'voided_sessions', foreignKey: 'voided_by' });
+  WorkSession.belongsTo(User, { as: 'voider', foreignKey: 'voided_by' });
+
+  WorkSession.hasMany(File, { as: 'files', foreignKey: 'session_id' });
+  File.belongsTo(WorkSession, { as: 'session', foreignKey: 'session_id' });
+
+  return {
+    User,
+    Worker,
+    Office,
+    CatalogItem,
+    Case,
+    CaseActivity,
+    CaseWorker,
+    WorkSession,
+    File,
+  };
+}
+
+export const models = createModels();
+
+export default models;

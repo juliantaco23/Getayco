@@ -48,7 +48,7 @@ Si falla la red, los datos quedan en pantalla para reintentar. Reintentar no dup
 - cases(id, codigo único, nombre, lugar, office_id?, ref_externa?, fecha_solicitud?, fecha_limite?, fecha_cierre?, fecha_cierre_gestora?, estado, created_by, deleted_at?)
 - case_activities(case_id, catalog_item_id)
 - case_workers(case_id, worker_id)
-- work_sessions(id, case_id, worker_id, catalog_item_id, unidad, cantidad, tiene_novedad, client_uuid único, estado[borrador|enviada], created_at, edited_by?, edited_at?)
+- work_sessions(id, case_id, worker_id, catalog_item_id, unidad, cantidad, tiene_novedad, client_uuid único, estado[borrador|enviada], created_at, edited_by?, edited_at?, voided_by?, voided_at?)
 - files(id, session_id, tipo[foto|audio], storage_key, mime, bytes, subido)
 
 Cantidades y dinero en DECIMAL, nunca float. Se guarda la clave del archivo, nunca una URL.

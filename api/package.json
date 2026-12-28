@@ -9,7 +9,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "db:migrate": "node src/db/cli.js up",
-    "db:migrate:undo": "node src/db/cli.js down"
+    "db:migrate:undo": "node src/db/cli.js down",
+    "db:seed": "node src/db/seed-cli.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

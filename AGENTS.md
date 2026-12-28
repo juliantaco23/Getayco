@@ -24,6 +24,7 @@ Desde la raíz del repositorio:
 - `curl.exe http://localhost:3000/health`: consulta el estado de la API y la base.
 - `npm run db:migrate`: aplica las migraciones pendientes.
 - `npm run db:migrate:undo`: revierte la última migración aplicada.
+- `npm run db:seed`: importa `seed/catalogo.csv` y `seed/oficinas.csv` de forma transaccional e idempotente, solo con claves ausentes.
 - `npm test`: ejecuta las pruebas de API contra `DB_NAME_TEST` y las de web. La base de prueba debe terminar en `_test`.
 - `npm run lint`: ejecuta ESLint en todo el repositorio.
 - `npm run build`: construye la web para producción.
