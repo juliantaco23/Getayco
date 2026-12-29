@@ -1,6 +1,8 @@
 import { sequelize } from '../db/sequelize.js';
 import { defineUser } from './user.js';
 import { defineWorker } from './worker.js';
+import { defineSession } from './session.js';
+import { defineLoginAttempt } from './login-attempt.js';
 import { defineOffice } from './office.js';
 import { defineCatalogItem } from './catalog-item.js';
 import { defineCase } from './case.js';
@@ -12,6 +14,8 @@ import { defineFile } from './file.js';
 export function createModels(db = sequelize) {
   const User = defineUser(db);
   const Worker = defineWorker(db);
+  const Session = defineSession(db);
+  const LoginAttempt = defineLoginAttempt(db);
   const Office = defineOffice(db);
   const CatalogItem = defineCatalogItem(db);
   const Case = defineCase(db);
@@ -19,6 +23,11 @@ export function createModels(db = sequelize) {
   const CaseWorker = defineCaseWorker(db);
   const WorkSession = defineWorkSession(db);
   const File = defineFile(db);
+
+  User.hasMany(Session, { as: 'auth_sessions', foreignKey: 'user_id' });
+  Session.belongsTo(User, { as: 'user', foreignKey: 'user_id' });
+  Worker.hasMany(Session, { as: 'auth_sessions', foreignKey: 'worker_id' });
+  Session.belongsTo(Worker, { as: 'worker', foreignKey: 'worker_id' });
 
   Office.hasMany(Case, { as: 'cases', foreignKey: 'office_id' });
   Case.belongsTo(Office, { as: 'office', foreignKey: 'office_id' });
@@ -78,6 +87,8 @@ export function createModels(db = sequelize) {
   return {
     User,
     Worker,
+    Session,
+    LoginAttempt,
     Office,
     CatalogItem,
     Case,

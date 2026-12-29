@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "db:migrate": "node src/db/cli.js up",
     "db:migrate:undo": "node src/db/cli.js down",
-    "db:seed": "node src/db/seed-cli.js"
+    "db:seed": "node src/db/seed-cli.js",
+    "admin:create": "node src/db/create-admin-cli.js",
+    "admin:recover": "node src/db/recover-admin-cli.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

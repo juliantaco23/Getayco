@@ -6,6 +6,8 @@ import { migrateFresh } from './helpers/database.js';
 const MODELS_BY_TABLE = {
   users: models.User,
   workers: models.Worker,
+  sessions: models.Session,
+  login_attempts: models.LoginAttempt,
   offices: models.Office,
   catalog_items: models.CatalogItem,
   cases: models.Case,
@@ -74,6 +76,10 @@ describe('modelos Sequelize', () => {
 
   it('declara las asociaciones esperadas', () => {
     const expected = [
+      [models.Session, 'user', 'user_id'],
+      [models.Session, 'worker', 'worker_id'],
+      [models.User, 'auth_sessions', 'user_id'],
+      [models.Worker, 'auth_sessions', 'worker_id'],
       [models.Case, 'office', 'office_id'],
       [models.Case, 'creator', 'created_by'],
       [models.WorkSession, 'case', 'case_id'],

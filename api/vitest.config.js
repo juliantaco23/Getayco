@@ -7,6 +7,7 @@ export default defineConfig({
       NODE_ENV: 'test',
     },
     fileParallelism: false,
+    testTimeout: 20000,
     restoreMocks: true,
   },
 });

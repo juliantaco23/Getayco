@@ -9,7 +9,9 @@ const BUSINESS_TABLES = [
   'cases',
   'catalog_items',
   'files',
+  'login_attempts',
   'offices',
+  'sessions',
   'users',
   'work_sessions',
   'workers',
@@ -33,7 +35,7 @@ describe('migraciones', () => {
     await sequelize.close();
   });
 
-  it('crea las nueve tablas, se revierte todo y se vuelve a migrar', async () => {
+  it('crea las once tablas, se revierte todo y se vuelve a migrar', async () => {
     await migrateUp();
     expect(await listBusinessTables()).toEqual(BUSINESS_TABLES);
 
@@ -48,7 +50,7 @@ describe('migraciones', () => {
        FROM information_schema.TABLES
        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME <> 'SequelizeMeta'`,
     );
-    expect(tables).toHaveLength(9);
+    expect(tables).toHaveLength(11);
     for (const table of tables) {
       expect(table.ENGINE).toBe('InnoDB');
       expect(table.TABLE_COLLATION).toBe('utf8mb4_0900_ai_ci');
@@ -70,6 +72,19 @@ describe('migraciones', () => {
       catalog_items_lista_fila_origen_unique: 'lista,fila_origen',
       cases_codigo_unique: 'codigo',
       work_sessions_client_uuid_unique: 'client_uuid',
+      sessions_token_hash_unique: 'token_hash',
+      login_attempts_scope_identifier_unique: 'scope,identifier',
     });
+  });
+
+  it('impide sesiones sin un único principal', async () => {
+    const [constraints] = await sequelize.query(
+      `SELECT CONSTRAINT_NAME
+       FROM information_schema.TABLE_CONSTRAINTS
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME = 'sessions'
+         AND CONSTRAINT_TYPE = 'CHECK'`,
+    );
+    expect(constraints.map((row) => row.CONSTRAINT_NAME)).toContain('sessions_single_principal');
   });
 });
