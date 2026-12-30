@@ -1,15 +1,47 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './auth/AuthContext.jsx';
+import { RequireAdmin, RequireManager } from './auth/guards.jsx';
+import AdminLayout from './components/AdminLayout.jsx';
+import CaseDetailPage from './pages/CaseDetailPage.jsx';
+import CaseFormPage from './pages/CaseFormPage.jsx';
+import CasesPage from './pages/CasesPage.jsx';
+import CatalogPage from './pages/CatalogPage.jsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import UsersPage from './pages/UsersPage.jsx';
+import WorkersPage from './pages/WorkersPage.jsx';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-100">
-      <section className="max-w-md space-y-3 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-sky-400">
-          Getayco
-        </p>
-        <h1 className="text-3xl font-bold">Base del proyecto</h1>
-        <p className="text-slate-400">
-          La interfaz se construirá en las siguientes sesiones.
-        </p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/admin" replace />} />
+          <Route path="/admin/login" element={<LoginPage />} />
+          <Route path="/admin" element={<RequireManager />}>
+            <Route element={<AdminLayout />}>
+              <Route index element={<Navigate to="casos" replace />} />
+              <Route path="casos" element={<CasesPage />} />
+              <Route path="casos/nuevo" element={<CaseFormPage />} />
+              <Route path="casos/:id" element={<CaseDetailPage />} />
+              <Route path="casos/:id/editar" element={<CaseFormPage />} />
+              <Route path="catalogo" element={<CatalogPage />} />
+              <Route path="trabajadores" element={<WorkersPage />} />
+              <Route
+                path="usuarios"
+                element={
+                  <RequireAdmin>
+                    <UsersPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route path="cambiar-contrasena" element={<ChangePasswordPage />} />
+              <Route path="*" element={<Navigate to="/admin/casos" replace />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
