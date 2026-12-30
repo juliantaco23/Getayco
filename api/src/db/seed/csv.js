@@ -1,6 +1,55 @@
-export function parseCsv(text) {
+export class CsvValidationError extends Error {
+  constructor(message, { file, row, issues } = {}) {
+    super(message);
+    this.name = 'CsvValidationError';
+    this.file = file;
+    this.row = row;
+    this.issues = issues;
+  }
+}
+
+export function decodeCsvBuffer(buffer) {
+  const hasUtf8Bom =
+    buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf;
+  const body = hasUtf8Bom ? buffer.subarray(3) : buffer;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(body);
+  } catch {
+    return new TextDecoder('windows-1252').decode(body);
+  }
+}
+
+export function detectDelimiter(text) {
+  let semicolons = 0;
+  let commas = 0;
+  let inQuotes = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '"') {
+      if (inQuotes && text[index + 1] === '"') {
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (!inQuotes && (character === '\r' || character === '\n')) {
+      break;
+    } else if (!inQuotes && character === ';') {
+      semicolons += 1;
+    } else if (!inQuotes && character === ',') {
+      commas += 1;
+    }
+  }
+
+  return semicolons > commas ? ';' : ',';
+}
+
+export function parseCsv(text, delimiter = ',') {
   if (typeof text !== 'string') {
     throw new TypeError('El contenido CSV debe ser texto.');
+  }
+  if (delimiter !== ',' && delimiter !== ';') {
+    throw new TypeError('El separador CSV debe ser coma o punto y coma.');
   }
 
   const input = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
@@ -8,6 +57,7 @@ export function parseCsv(text) {
   let row = [];
   let field = '';
   let inQuotes = false;
+  let rowNumber = 1;
 
   for (let index = 0; index < input.length; index += 1) {
     const character = input[index];
@@ -25,10 +75,12 @@ export function parseCsv(text) {
       }
     } else if (character === '"') {
       if (field.length > 0) {
-        throw new Error('CSV inválido: comillas sin escapar dentro de un campo.');
+        throw new Error(
+          `CSV inválido: fila ${rowNumber}: comillas sin escapar dentro de un campo.`,
+        );
       }
       inQuotes = true;
-    } else if (character === ',') {
+    } else if (character === delimiter) {
       row.push(field);
       field = '';
     } else if (character === '\r' || character === '\n') {
@@ -39,6 +91,7 @@ export function parseCsv(text) {
       field = '';
       if (!(row.length === 1 && row[0] === '')) {
         rows.push(row);
+        rowNumber += 1;
       }
       row = [];
     } else {
@@ -47,7 +100,7 @@ export function parseCsv(text) {
   }
 
   if (inQuotes) {
-    throw new Error('CSV inválido: comillas sin cerrar.');
+    throw new Error(`CSV inválido: fila ${rowNumber}: comillas sin cerrar.`);
   }
 
   if (field.length > 0 || row.length > 0) {
@@ -58,35 +111,4 @@ export function parseCsv(text) {
   }
 
   return rows;
-}
-
-export function parseCsvWithHeader(text, expectedColumns) {
-  const rows = parseCsv(text);
-
-  if (rows.length === 0) {
-    throw new Error('CSV inválido: falta la fila de encabezados.');
-  }
-
-  const header = rows[0];
-  const matchesHeader =
-    header.length === expectedColumns.length &&
-    expectedColumns.every((column, index) => header[index] === column);
-
-  if (!matchesHeader) {
-    throw new Error(`CSV inválido: se esperaban las columnas ${expectedColumns.join(', ')}.`);
-  }
-
-  return rows.slice(1).map((row, index) => {
-    if (row.length !== expectedColumns.length) {
-      throw new Error(
-        `CSV inválido: la fila ${index + 2} tiene ${row.length} columnas y se esperaban ${expectedColumns.length}.`,
-      );
-    }
-
-    const record = {};
-    expectedColumns.forEach((column, columnIndex) => {
-      record[column] = row[columnIndex];
-    });
-    return record;
-  });
 }

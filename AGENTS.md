@@ -24,7 +24,7 @@ Desde la raíz del repositorio:
 - `curl.exe http://localhost:3000/health`: consulta el estado de la API y la base.
 - `npm run db:migrate`: aplica las migraciones pendientes.
 - `npm run db:migrate:undo`: revierte la última migración aplicada.
-- `npm run db:seed`: importa `seed/catalogo.csv` y `seed/oficinas.csv` de forma transaccional e idempotente, solo con claves ausentes.
+- `npm run db:seed`: importa `seed/oficinas.csv` y `seed/catalogos/<clave>.csv` de forma transaccional e idempotente; informa insertados, actualizados, desactivados y unidades desconocidas por archivo. `seed/` está en `.gitignore` y no se versiona.
 - `npm run admin:create`: crea el primer usuario administrador desde la consola (pide usuario y contraseña).
 - `npm run admin:recover`: restablece la contraseña de un admin y limpia sus bloqueos de inicio de sesión.
 - `npm test`: ejecuta las pruebas de API contra `DB_NAME_TEST` y las de web. La base de prueba debe terminar en `_test`.

@@ -6,6 +6,10 @@ import { attachAuth } from './modules/auth/auth.middleware.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import userRoutes from './modules/users/user.routes.js';
 import workerRoutes from './modules/workers/worker.routes.js';
+import catalogRoutes from './modules/catalog/catalog.routes.js';
+import contractRoutes from './modules/contracts/contract.routes.js';
+import officeRoutes from './modules/offices/office.routes.js';
+import caseRoutes from './modules/cases/case.routes.js';
 
 export function createApp({ checkDatabase = defaultCheckDatabase } = {}) {
   const app = express();
@@ -27,6 +31,10 @@ export function createApp({ checkDatabase = defaultCheckDatabase } = {}) {
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/workers', workerRoutes);
+  app.use('/api/catalog-items', catalogRoutes);
+  app.use('/api/contracts', contractRoutes);
+  app.use('/api/offices', officeRoutes);
+  app.use('/api/cases', caseRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

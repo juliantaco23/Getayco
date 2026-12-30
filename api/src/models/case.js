@@ -10,6 +10,7 @@ export function defineCase(db) {
         autoIncrement: true,
         primaryKey: true,
       },
+      contract_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
       codigo: { type: DataTypes.STRING(50), allowNull: false },
       nombre: { type: DataTypes.STRING(200), allowNull: false },
       lugar: { type: DataTypes.STRING(255), allowNull: false },

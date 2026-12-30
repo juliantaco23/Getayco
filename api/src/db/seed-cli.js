@@ -3,9 +3,19 @@ import { importSeed } from './seed/importer.js';
 
 async function main() {
   const result = await importSeed();
-  console.log(
-    `Datos iniciales importados: catálogo ${result.catalog.inserted} nuevos (${result.catalog.total} en total); oficinas ${result.offices.inserted} nuevas (${result.offices.total} en total).`,
-  );
+  const files = [result.offices, ...result.catalogs];
+  for (const entry of files) {
+    console.log(
+      `${entry.file}: insertados ${entry.inserted}, actualizados ${entry.updated}, desactivados ${entry.deactivated}`,
+    );
+  }
+  for (const catalog of result.catalogs) {
+    for (const warning of catalog.unknownUnits) {
+      console.log(
+        `Unidad desconocida en ${catalog.file}, fila ${warning.row}: ${warning.unidad} (se importó sin cambios).`,
+      );
+    }
+  }
 }
 
 try {

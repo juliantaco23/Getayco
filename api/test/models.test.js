@@ -9,6 +9,7 @@ const MODELS_BY_TABLE = {
   sessions: models.Session,
   login_attempts: models.LoginAttempt,
   offices: models.Office,
+  contracts: models.Contract,
   catalog_items: models.CatalogItem,
   cases: models.Case,
   case_activities: models.CaseActivity,
@@ -60,7 +61,12 @@ describe('modelos Sequelize', () => {
 
   it('usa DECIMAL para dinero y cantidades, fechas sin hora en casos y DATETIME para timestamps', async () => {
     const catalogColumns = await getColumns('catalog_items');
-    expect(catalogColumns.precio_referencia.COLUMN_TYPE).toBe('decimal(14,2)');
+    expect(catalogColumns.precio.COLUMN_TYPE).toBe('decimal(15,3)');
+    expect(catalogColumns.contract_id.IS_NULLABLE).toBe('NO');
+    expect(catalogColumns.codigo.IS_NULLABLE).toBe('NO');
+
+    const caseColumns = await getColumns('cases');
+    expect(caseColumns.contract_id.IS_NULLABLE).toBe('NO');
 
     const sessionColumns = await getColumns('work_sessions');
     expect(sessionColumns.cantidad.COLUMN_TYPE).toBe('decimal(12,2)');
@@ -68,7 +74,6 @@ describe('modelos Sequelize', () => {
     expect(sessionColumns.edited_at.DATA_TYPE).toBe('datetime');
     expect(sessionColumns.voided_at.DATA_TYPE).toBe('datetime');
 
-    const caseColumns = await getColumns('cases');
     for (const field of ['fecha_solicitud', 'fecha_limite', 'fecha_cierre', 'fecha_cierre_gestora']) {
       expect(caseColumns[field].DATA_TYPE).toBe('date');
     }
@@ -80,6 +85,10 @@ describe('modelos Sequelize', () => {
       [models.Session, 'worker', 'worker_id'],
       [models.User, 'auth_sessions', 'user_id'],
       [models.Worker, 'auth_sessions', 'worker_id'],
+      [models.Contract, 'catalog_items', 'contract_id'],
+      [models.CatalogItem, 'contract', 'contract_id'],
+      [models.Contract, 'cases', 'contract_id'],
+      [models.Case, 'contract', 'contract_id'],
       [models.Case, 'office', 'office_id'],
       [models.Case, 'creator', 'created_by'],
       [models.WorkSession, 'case', 'case_id'],
@@ -114,29 +123,32 @@ describe('modelos Sequelize', () => {
     const worker = await models.Worker.create({ nombre: 'Ana', pin_hash: 'hash' });
     const office = await models.Office.create({ codigo: '10', nombre: 'Oficina Centro' });
     expect(office.ciudad).toBe('');
+    const contract = await models.Contract.findByPk(1);
+    expect(contract.clave).toBe('obras_civiles_menores');
 
     const catalogItem = await models.CatalogItem.create({
-      lista: null,
-      fila_origen: null,
-      capitulo: 'General',
+      contract_id: contract.id,
+      codigo: 'A-001',
+      categoria: 'General',
       descripcion: 'Actividad de prueba',
       unidad: 'UN',
-      precio_referencia: '1234.56',
+      precio: '1234.560',
     });
     expect(catalogItem.activo).toBe(true);
-    expect(catalogItem.precio_referencia).toBe('1234.56');
+    expect(catalogItem.precio).toBe('1234.560');
 
     const secondCustomItem = await models.CatalogItem.create({
-      lista: null,
-      fila_origen: null,
-      capitulo: 'General',
+      contract_id: contract.id,
+      codigo: 'A-001',
+      categoria: 'General',
       descripcion: 'Otra actividad creada en la aplicación',
       unidad: 'UN',
-      precio_referencia: '50.00',
+      precio: '50.000',
     });
     expect(secondCustomItem.id).not.toBe(catalogItem.id);
 
     const createdCase = await models.Case.create({
+      contract_id: contract.id,
       codigo: 'CASO-1',
       nombre: 'Caso de prueba',
       lugar: 'Obra',
@@ -178,6 +190,7 @@ describe('modelos Sequelize', () => {
 
     const loadedCase = await models.Case.findByPk(createdCase.id, {
       include: [
+        { model: models.Contract, as: 'contract' },
         { model: models.Office, as: 'office' },
         { model: models.User, as: 'creator' },
         { model: models.CatalogItem, as: 'activities' },
@@ -190,6 +203,7 @@ describe('modelos Sequelize', () => {
       ],
     });
 
+    expect(loadedCase.contract.clave).toBe('obras_civiles_menores');
     expect(loadedCase.office.nombre).toBe('Oficina Centro');
     expect(loadedCase.creator.username).toBe('gerente');
     expect(loadedCase.activities.map((item) => item.descripcion)).toEqual(['Actividad de prueba']);

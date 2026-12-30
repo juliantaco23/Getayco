@@ -4,6 +4,7 @@ import { defineWorker } from './worker.js';
 import { defineSession } from './session.js';
 import { defineLoginAttempt } from './login-attempt.js';
 import { defineOffice } from './office.js';
+import { defineContract } from './contract.js';
 import { defineCatalogItem } from './catalog-item.js';
 import { defineCase } from './case.js';
 import { defineCaseActivity } from './case-activity.js';
@@ -17,6 +18,7 @@ export function createModels(db = sequelize) {
   const Session = defineSession(db);
   const LoginAttempt = defineLoginAttempt(db);
   const Office = defineOffice(db);
+  const Contract = defineContract(db);
   const CatalogItem = defineCatalogItem(db);
   const Case = defineCase(db);
   const CaseActivity = defineCaseActivity(db);
@@ -31,6 +33,11 @@ export function createModels(db = sequelize) {
 
   Office.hasMany(Case, { as: 'cases', foreignKey: 'office_id' });
   Case.belongsTo(Office, { as: 'office', foreignKey: 'office_id' });
+
+  Contract.hasMany(CatalogItem, { as: 'catalog_items', foreignKey: 'contract_id' });
+  CatalogItem.belongsTo(Contract, { as: 'contract', foreignKey: 'contract_id' });
+  Contract.hasMany(Case, { as: 'cases', foreignKey: 'contract_id' });
+  Case.belongsTo(Contract, { as: 'contract', foreignKey: 'contract_id' });
 
   User.hasMany(Case, { as: 'created_cases', foreignKey: 'created_by' });
   Case.belongsTo(User, { as: 'creator', foreignKey: 'created_by' });
@@ -90,6 +97,7 @@ export function createModels(db = sequelize) {
     Session,
     LoginAttempt,
     Office,
+    Contract,
     CatalogItem,
     Case,
     CaseActivity,
