@@ -10,6 +10,7 @@ import catalogRoutes from './modules/catalog/catalog.routes.js';
 import contractRoutes from './modules/contracts/contract.routes.js';
 import officeRoutes from './modules/offices/office.routes.js';
 import caseRoutes from './modules/cases/case.routes.js';
+import workSessionRoutes from './modules/work-sessions/work-session.routes.js';
 
 export function createApp({ checkDatabase = defaultCheckDatabase } = {}) {
   const app = express();
@@ -35,6 +36,7 @@ export function createApp({ checkDatabase = defaultCheckDatabase } = {}) {
   app.use('/api/contracts', contractRoutes);
   app.use('/api/offices', officeRoutes);
   app.use('/api/cases', caseRoutes);
+  app.use('/api/work-sessions', workSessionRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
