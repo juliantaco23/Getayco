@@ -39,6 +39,9 @@ describe('Detalle del caso', () => {
       if (method === 'GET' && url === '/api/cases/50') {
         return jsonResponse({ case: detail });
       }
+      if (method === 'GET' && url === '/api/cases/50/sessions') {
+        return jsonResponse({ sessions: [], totals: [] });
+      }
       throw new Error(`Petición inesperada: ${method} ${url}`);
     });
 
@@ -66,10 +69,15 @@ describe('Detalle del caso', () => {
     expect(screen.getByText('Trabajador Inactivo')).toBeInTheDocument();
     expect(screen.getAllByText('Inactivo').length).toBeGreaterThanOrEqual(2);
 
-    expect(screen.queryByText(/sesiones/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/fotos/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/audios/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/documento/i)).not.toBeInTheDocument();
+    expect((await screen.findAllByText('Sin sesiones enviadas.')).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('heading', { name: 'Sesiones enviadas (0)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Sin cantidades para totalizar.').length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Documento PNG' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Documento JPG' })).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
       'href',
@@ -121,6 +129,9 @@ describe('Detalle del caso', () => {
         }
         return jsonResponse({ case: makeCase() });
       }
+      if (method === 'GET' && url === '/api/cases/50/sessions') {
+        return jsonResponse({ sessions: [], totals: [] });
+      }
       throw new Error(`Petición inesperada: ${method} ${url}`);
     });
 
@@ -145,6 +156,9 @@ describe('Detalle del caso', () => {
       }
       if (method === 'GET' && url === '/api/cases/50') {
         return jsonResponse({ case: makeCase() });
+      }
+      if (method === 'GET' && url === '/api/cases/50/sessions') {
+        return jsonResponse({ sessions: [], totals: [] });
       }
       if (method === 'DELETE' && url === '/api/cases/50') {
         deleted = true;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
+import CaseSessionsSection from '../components/CaseSessionsSection.jsx';
 import CaseStatusBadge from '../components/CaseStatusBadge.jsx';
 import { Alert, EmptyState, ErrorPanel, PageLoader } from '../components/Feedback.jsx';
 import { ConfirmDialog } from '../components/Modal.jsx';
@@ -220,6 +221,8 @@ export default function CaseDetailPage() {
             </DetailItem>
           </dl>
         </section>
+
+        <CaseSessionsSection caseDetail={detail} />
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-base font-semibold text-slate-900">
