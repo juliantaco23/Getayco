@@ -21,6 +21,7 @@ Desde la raíz del repositorio:
 - `docker compose up -d db`: inicia MySQL 8.4 en `127.0.0.1`. Con un volumen nuevo crea también `DB_NAME_TEST` y otorga permisos al usuario de la aplicación.
 - `npm run dev`: inicia la API en `http://localhost:3000` y la web en `http://localhost:5173`.
 - `npm run dev:api` y `npm run dev:web`: inician cada servicio por separado.
+- `cloudflared tunnel --url http://localhost:5173`: expone la web de desarrollo mediante una URL HTTPS temporal de `.trycloudflare.com` para probar cámara y micrófono desde el celular. Solo para desarrollo y pruebas.
 - `curl.exe http://localhost:3000/health`: consulta el estado de la API y la base.
 - `npm run db:migrate`: aplica las migraciones pendientes.
 - `npm run db:migrate:undo`: revierte la última migración aplicada.
@@ -29,6 +30,8 @@ Desde la raíz del repositorio:
 - `npm run admin:recover`: restablece la contraseña de un admin y limpia sus bloqueos de inicio de sesión.
 - `npm run db:cleanup-drafts`: elimina los borradores sin enviar de más de 7 días y sus archivos almacenados. Se programará en la sesión 9.
 - `npm test`: ejecuta las pruebas de API contra `DB_NAME_TEST` y las de web. La base de prueba debe terminar en `_test`.
+- `npx playwright install chromium`: instala el navegador de las pruebas de extremo a extremo (una sola vez).
+- `npm run test:e2e`: ejecuta las pruebas Playwright de `/campo` con la API en `DB_NAME_TEST`, almacenamiento temporal en `storage/e2e` y Vite en `http://localhost:5174`. Requiere MySQL activo y el navegador de Playwright instalado.
 - `npm run lint`: ejecuta ESLint en todo el repositorio.
 - `npm run build`: construye la web para producción.
 - `docker compose down`: detiene el contenedor de MySQL sin borrar el volumen. No usar `-v` si hay datos que conservar.

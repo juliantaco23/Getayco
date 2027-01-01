@@ -38,4 +38,14 @@ export default [
       ...reactHooks.configs.recommended.rules,
     },
   },
+  {
+    files: ['e2e/**/*.js', 'playwright.config.js', 'web/vite.config.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
 ];

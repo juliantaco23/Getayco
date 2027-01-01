@@ -13,3 +13,6 @@ PROGRESS.md
 SPEC.md
 seed/
 image.png
+test-results/
+playwright-report/
+blob-report/

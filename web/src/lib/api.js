@@ -38,11 +38,15 @@ export function isAbortError(error) {
 
 export async function apiRequest(
   path,
-  { method = 'GET', body, signal, auth = true } = {},
+  { method = 'GET', body, formData, headers: extraHeaders, signal, auth = true } = {},
 ) {
-  const headers = { Accept: 'application/json' };
-  if (body !== undefined) {
+  const headers = { Accept: 'application/json', ...extraHeaders };
+  let requestBody;
+  if (formData !== undefined) {
+    requestBody = formData;
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
+    requestBody = JSON.stringify(body);
   }
 
   let response;
@@ -51,7 +55,7 @@ export async function apiRequest(
       method,
       credentials: 'same-origin',
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: requestBody,
       signal,
     });
   } catch (error) {

@@ -15,6 +15,7 @@
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
     "test": "npm run test -w api && npm run test -w web",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "build": "npm run build -w web",
     "db:migrate": "npm run db:migrate -w api",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

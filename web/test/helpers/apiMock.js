@@ -47,8 +47,12 @@ export function mockApi(handler) {
   const fetchMock = vi.fn(async (input, options = {}) => {
     const url = String(input);
     const method = options.method ?? 'GET';
-    const body = options.body ? JSON.parse(options.body) : undefined;
-    const call = { url, method, body, options };
+    const isFormData =
+      typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const body =
+      typeof options.body === 'string' && options.body ? JSON.parse(options.body) : undefined;
+    const formData = isFormData ? options.body : undefined;
+    const call = { url, method, body, formData, options };
     calls.push(call);
     return handler(call);
   });
