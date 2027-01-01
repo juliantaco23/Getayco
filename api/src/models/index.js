@@ -10,6 +10,7 @@ import { defineCase } from './case.js';
 import { defineCaseActivity } from './case-activity.js';
 import { defineCaseWorker } from './case-worker.js';
 import { defineWorkSession } from './work-session.js';
+import { defineWorkSessionCorrection } from './work-session-correction.js';
 import { defineFile } from './file.js';
 
 export function createModels(db = sequelize) {
@@ -24,6 +25,7 @@ export function createModels(db = sequelize) {
   const CaseActivity = defineCaseActivity(db);
   const CaseWorker = defineCaseWorker(db);
   const WorkSession = defineWorkSession(db);
+  const WorkSessionCorrection = defineWorkSessionCorrection(db);
   const File = defineFile(db);
 
   User.hasMany(Session, { as: 'auth_sessions', foreignKey: 'user_id' });
@@ -91,6 +93,14 @@ export function createModels(db = sequelize) {
   WorkSession.hasMany(File, { as: 'files', foreignKey: 'session_id' });
   File.belongsTo(WorkSession, { as: 'session', foreignKey: 'session_id' });
 
+  WorkSession.hasMany(WorkSessionCorrection, {
+    as: 'corrections',
+    foreignKey: 'work_session_id',
+  });
+  WorkSessionCorrection.belongsTo(WorkSession, { as: 'session', foreignKey: 'work_session_id' });
+  User.hasMany(WorkSessionCorrection, { as: 'session_corrections', foreignKey: 'corrected_by' });
+  WorkSessionCorrection.belongsTo(User, { as: 'corrector', foreignKey: 'corrected_by' });
+
   return {
     User,
     Worker,
@@ -103,6 +113,7 @@ export function createModels(db = sequelize) {
     CaseActivity,
     CaseWorker,
     WorkSession,
+    WorkSessionCorrection,
     File,
   };
 }

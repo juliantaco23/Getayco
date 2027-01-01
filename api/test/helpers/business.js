@@ -9,9 +9,11 @@ const {
   File,
   Office,
   WorkSession,
+  WorkSessionCorrection,
 } = models;
 
 export async function clearBusinessTables() {
+  await WorkSessionCorrection.destroy({ where: {} });
   await File.destroy({ where: {} });
   await WorkSession.destroy({ where: {} });
   await CaseWorker.destroy({ where: {} });

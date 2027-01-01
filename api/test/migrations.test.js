@@ -14,6 +14,7 @@ const BUSINESS_TABLES = [
   'offices',
   'sessions',
   'users',
+  'work_session_corrections',
   'work_sessions',
   'workers',
 ];
@@ -36,7 +37,7 @@ describe('migraciones', () => {
     await sequelize.close();
   });
 
-  it('crea las doce tablas, se revierte todo y se vuelve a migrar', async () => {
+  it('crea las trece tablas, se revierte todo y se vuelve a migrar', async () => {
     await migrateUp();
     expect(await listBusinessTables()).toEqual(BUSINESS_TABLES);
 
@@ -51,7 +52,7 @@ describe('migraciones', () => {
        FROM information_schema.TABLES
        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME <> 'SequelizeMeta'`,
     );
-    expect(tables).toHaveLength(12);
+    expect(tables).toHaveLength(13);
     for (const table of tables) {
       expect(table.ENGINE).toBe('InnoDB');
       expect(table.TABLE_COLLATION).toBe('utf8mb4_0900_ai_ci');

@@ -1,6 +1,7 @@
 import express from 'express';
 import { env } from './config/env.js';
 import { checkDatabase as defaultCheckDatabase } from './db/health-check.js';
+import { getStorage as defaultStorageProvider } from './storage/index.js';
 import { errorHandler, notFoundHandler } from './lib/error-handler.js';
 import { attachAuth } from './modules/auth/auth.middleware.js';
 import authRoutes from './modules/auth/auth.routes.js';
@@ -12,9 +13,13 @@ import officeRoutes from './modules/offices/office.routes.js';
 import caseRoutes from './modules/cases/case.routes.js';
 import workSessionRoutes from './modules/work-sessions/work-session.routes.js';
 
-export function createApp({ checkDatabase = defaultCheckDatabase } = {}) {
+export function createApp({
+  checkDatabase = defaultCheckDatabase,
+  storageProvider = defaultStorageProvider,
+} = {}) {
   const app = express();
 
+  app.locals.storageProvider = storageProvider;
   app.disable('x-powered-by');
   app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
   app.use(express.json({ limit: '100kb' }));

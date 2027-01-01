@@ -23,7 +23,8 @@
     "db:seed": "npm run db:seed -w api",
     "admin:create": "npm run admin:create -w api",
     "admin:recover": "npm run admin:recover -w api",
-    "db:cleanup-drafts": "npm run db:cleanup-drafts -w api"
+    "db:cleanup-drafts": "npm run db:cleanup-drafts -w api",
+    "storage:check": "npm run storage:check -w api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

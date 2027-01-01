@@ -9,6 +9,7 @@
 - Cambios de base de datos solo con migraciones.
 - Cada endpoint nuevo lleva validación, autorización y pruebas (incluida la de acceso denegado).
 - No leas ni imprimas archivos .env. No inventes credenciales reales.
+- Antes de agregar una dependencia, verifica su fecha de publicación y evita versiones con menos de 14 días.
 - Antes de terminar: ejecuta pruebas, lint y build, y muestra el resultado. No digas que algo funciona sin haberlo ejecutado.
 - No desactives ni borres pruebas para que pasen.
 - Al cerrar una sesión actualiza PROGRESS.md (hecho, pendiente, decisiones, cómo correrlo) y propón el mensaje de commit.
@@ -29,6 +30,7 @@ Desde la raíz del repositorio:
 - `npm run admin:create`: crea el primer usuario administrador desde la consola (pide usuario y contraseña).
 - `npm run admin:recover`: restablece la contraseña de un admin y limpia sus bloqueos de inicio de sesión.
 - `npm run db:cleanup-drafts`: elimina los borradores sin enviar de más de 7 días y sus archivos almacenados. Se programará en la sesión 9.
+- `npm run storage:check`: con el driver de almacenamiento configurado, sube un objeto de prueba, lo lee, comprueba su URL firmada si es R2 y lo borra. No muestra credenciales ni URLs firmadas.
 - `npm test`: ejecuta las pruebas de API contra `DB_NAME_TEST` y las de web. La base de prueba debe terminar en `_test`.
 - `npx playwright install chromium`: instala el navegador de las pruebas de extremo a extremo (una sola vez).
 - `npm run test:e2e`: ejecuta las pruebas Playwright de `/campo` con la API en `DB_NAME_TEST`, almacenamiento temporal en `storage/e2e` y Vite en `http://localhost:5174`. Requiere MySQL activo y el navegador de Playwright instalado.

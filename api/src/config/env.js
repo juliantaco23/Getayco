@@ -36,7 +36,7 @@ const envSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().trim().default(''),
   R2_SECRET_ACCESS_KEY: z.string().trim().default(''),
 }).superRefine((value, issues) => {
-  if (value.STORAGE_DRIVER !== 'r2') {
+  if (value.NODE_ENV === 'test' || value.STORAGE_DRIVER !== 'r2') {
     return;
   }
   const required = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
@@ -88,6 +88,7 @@ export function parseEnv(source = process.env) {
   return {
     ...parsed,
     DATABASE: database,
+    STORAGE_DRIVER: parsed.NODE_ENV === 'test' ? 'local' : parsed.STORAGE_DRIVER,
     STORAGE_LOCAL_PATH: path.resolve(repositoryRoot, parsed.STORAGE_LOCAL_PATH),
   };
 }

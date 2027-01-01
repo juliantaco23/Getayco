@@ -15,6 +15,7 @@ const MODELS_BY_TABLE = {
   case_activities: models.CaseActivity,
   case_workers: models.CaseWorker,
   work_sessions: models.WorkSession,
+  work_session_corrections: models.WorkSessionCorrection,
   files: models.File,
 };
 
@@ -96,6 +97,9 @@ describe('modelos Sequelize', () => {
       [models.WorkSession, 'catalog_item', 'catalog_item_id'],
       [models.WorkSession, 'editor', 'edited_by'],
       [models.WorkSession, 'voider', 'voided_by'],
+      [models.WorkSession, 'corrections', 'work_session_id'],
+      [models.WorkSessionCorrection, 'session', 'work_session_id'],
+      [models.WorkSessionCorrection, 'corrector', 'corrected_by'],
       [models.File, 'session', 'session_id'],
       [models.CaseActivity, 'case', 'case_id'],
       [models.CaseActivity, 'catalog_item', 'catalog_item_id'],

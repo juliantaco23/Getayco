@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseEnv } from '../src/config/env.js';
+import { env, parseEnv } from '../src/config/env.js';
 import { createLocalStorage } from '../src/storage/local-storage.js';
 import { createR2Storage } from '../src/storage/r2-storage.js';
 
@@ -36,11 +36,12 @@ describe('configuración de almacenamiento', () => {
     expect(parsed.STORAGE_LOCAL_PATH).toBe(path.join(repositoryRoot, 'storage'));
   });
 
-  it('exige las variables de R2 solo cuando el driver es r2', () => {
-    expect(() => parseEnv({ ...baseEnv, STORAGE_DRIVER: 'r2' })).toThrow(/R2_ENDPOINT/u);
+  it('exige las variables de R2 solo fuera de pruebas y cuando el driver es r2', () => {
+    const development = { ...baseEnv, NODE_ENV: 'development' };
+    expect(() => parseEnv({ ...development, STORAGE_DRIVER: 'r2' })).toThrow(/R2_ENDPOINT/u);
     expect(() =>
       parseEnv({
-        ...baseEnv,
+        ...development,
         STORAGE_DRIVER: 'r2',
         R2_ENDPOINT: 'no-es-url',
         R2_BUCKET: 'bucket',
@@ -50,7 +51,7 @@ describe('configuración de almacenamiento', () => {
     ).toThrow(/R2_ENDPOINT/u);
 
     const parsed = parseEnv({
-      ...baseEnv,
+      ...development,
       STORAGE_DRIVER: 'r2',
       R2_ENDPOINT: 'https://cuenta.r2.cloudflarestorage.com',
       R2_BUCKET: 'bucket',
@@ -58,6 +59,25 @@ describe('configuración de almacenamiento', () => {
       R2_SECRET_ACCESS_KEY: 'secreto',
     });
     expect(parsed.STORAGE_DRIVER).toBe('r2');
+  });
+
+  it('fuerza almacenamiento local en pruebas aunque se configure R2', () => {
+    const parsed = parseEnv({
+      ...baseEnv,
+      STORAGE_DRIVER: 'r2',
+      STORAGE_LOCAL_PATH: './storage/pruebas',
+      R2_ENDPOINT: 'no-es-url',
+      R2_ACCESS_KEY_ID: 'llave',
+      R2_SECRET_ACCESS_KEY: 'secreto',
+    });
+    expect(parsed.STORAGE_DRIVER).toBe('local');
+    expect(parsed.STORAGE_LOCAL_PATH).toBe(path.join(repositoryRoot, 'storage', 'pruebas'));
+  });
+
+  it('la ejecución real de pruebas queda siempre en almacenamiento local temporal', () => {
+    expect(env.NODE_ENV).toBe('test');
+    expect(env.STORAGE_DRIVER).toBe('local');
+    expect(env.STORAGE_LOCAL_PATH.startsWith(os.tmpdir())).toBe(true);
   });
 });
 
