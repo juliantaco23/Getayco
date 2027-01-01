@@ -149,6 +149,7 @@ export default function CampoPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitProgress, setSubmitProgress] = useState('');
   const [submitError, setSubmitError] = useState(null);
+  const [sentReport, setSentReport] = useState(null);
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -315,20 +316,18 @@ export default function CampoPage() {
       setSubmitProgress('Enviando reporte…');
       await apiRequest(`/work-sessions/${sessionId}/submit`, { method: 'POST' });
 
-      try {
-        await apiRequest('/auth/logout', { method: 'POST', auth: false });
-      } catch {
-        // Aunque falle el cierre de sesión, el reporte ya quedó enviado.
-      }
-
-      clearDraftData();
-      setWorker(null);
+      setSentReport({
+        caseName: selectedCase.nombre,
+        caseCode: selectedCase.codigo,
+        activityDescription: selectedActivity.descripcion,
+        quantity: quantity.trim(),
+        unit: selectedActivity.unidad,
+        photosCount: photos.length,
+        hasNovelty: hasNovelty === true,
+      });
       setReauth(null);
-      setLoginValues({ nombre: '', pin: '' });
-      setLoginErrors({});
-      setLoginFormError('');
-      setLoginNotice({ variant: 'success', text: 'Reporte enviado. Sesión cerrada.' });
-      setStep('login');
+      clearDraftData();
+      setStep('confirmacion');
     } catch (error) {
       if (error?.status === 401) {
         handleSessionExpired({
@@ -636,6 +635,42 @@ export default function CampoPage() {
     if (worker) {
       void loadCases(worker.id, worker.nombre);
     }
+  }
+
+  function handleReturnToCases() {
+    if (!worker) {
+      return;
+    }
+    setSentReport(null);
+    setStep('caso');
+    void loadCases(worker.id, worker.nombre);
+  }
+
+  async function handleExit() {
+    if (submitting || !worker) {
+      return;
+    }
+    if (
+      hasUnsavedData &&
+      !window.confirm('Tienes un reporte sin enviar. ¿Quieres salir y descartarlo?')
+    ) {
+      return;
+    }
+    try {
+      await apiRequest('/auth/logout', { method: 'POST', auth: false });
+    } catch {
+      // Aunque falle el cierre de sesión en el servidor, se limpia la sesión local.
+    }
+    clearDraftData();
+    setSentReport(null);
+    setWorker(null);
+    setReauth(null);
+    setCasesState({ status: 'idle', items: [], error: '' });
+    setLoginValues({ nombre: '', pin: '' });
+    setLoginErrors({});
+    setLoginFormError('');
+    setLoginNotice(null);
+    setStep('login');
   }
 
   const hasUnsavedData = Boolean(
@@ -1311,6 +1346,42 @@ export default function CampoPage() {
     );
   }
 
+  function renderConfirmationStep() {
+    const summary = sentReport;
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <StepHeading
+          title="Reporte enviado"
+          question="El reporte se registró correctamente. Puedes registrar otro avance cuando quieras."
+        />
+        <Alert variant="success" className="mb-4">
+          Tu sesión sigue activa.
+        </Alert>
+        {summary ? (
+          <dl className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <SummaryRow label="Caso">
+              <span className="block font-semibold text-slate-900">{summary.caseName}</span>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-brand-800">
+                {summary.caseCode}
+              </span>
+            </SummaryRow>
+            <SummaryRow label="Actividad">{summary.activityDescription}</SummaryRow>
+            <SummaryRow label="Cantidad">
+              {summary.quantity} {summary.unit}
+            </SummaryRow>
+            <SummaryRow label="Fotos">
+              {summary.photosCount} {summary.photosCount === 1 ? 'foto' : 'fotos'}
+            </SummaryRow>
+            <SummaryRow label="Novedad">{summary.hasNovelty ? 'Sí' : 'No'}</SummaryRow>
+          </dl>
+        ) : null}
+        <Button size="lg" className="mt-6 w-full" onClick={handleReturnToCases}>
+          Volver a mis casos
+        </Button>
+      </div>
+    );
+  }
+
   function renderStepContent() {
     if (step === 'caso') {
       return renderCaseStep();
@@ -1327,6 +1398,9 @@ export default function CampoPage() {
     if (step === 'novedad') {
       return renderNoveltyStep();
     }
+    if (step === 'confirmacion') {
+      return renderConfirmationStep();
+    }
     return renderSummaryStep();
   }
 
@@ -1336,10 +1410,20 @@ export default function CampoPage() {
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-3">
           <CampoBrand />
           {worker && step !== 'login' ? (
-            <span className="text-right text-xs leading-4 text-slate-500">
-              <span className="block font-semibold text-slate-800">{worker.nombre}</span>
-              Trabajador
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-right text-xs leading-4 text-slate-500">
+                <span className="block font-semibold text-slate-800">{worker.nombre}</span>
+                Trabajador
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleExit()}
+                disabled={submitting}
+              >
+                Salir
+              </Button>
+            </div>
           ) : null}
         </div>
       </header>

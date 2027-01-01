@@ -400,7 +400,7 @@ describe('/campo', () => {
     expect(await screen.findByText(SINGLE_CASE.nombre)).toBeInTheDocument();
   });
 
-  it('completa el flujo de una actividad con foto y audio, envía y cierra sesión', async () => {
+  it('completa el flujo de una actividad con foto y audio, envía y muestra la confirmación', async () => {
     stubMediaRecorder();
     goToCampo();
     const backend = setupBackend();
@@ -475,11 +475,16 @@ describe('/campo', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
 
+    expect(await screen.findByRole('heading', { name: 'Reporte enviado' })).toBeInTheDocument();
     expect(
-      await screen.findByText('Reporte enviado. Sesión cerrada.'),
+      screen.getByText('El reporte se registró correctamente. Puedes registrar otro avance cuando quieras.'),
     ).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Nombre y PIN' })).toBeInTheDocument();
+    expect(screen.getByText('Tu sesión sigue activa.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a mis casos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Nombre y PIN' })).not.toBeInTheDocument();
     expect(backend.sessions.size).toBe(1);
+    expect(backend.sessions.get(100).estado).toBe('enviada');
     const createCall = callsTo(backend.calls, 'POST', '/api/work-sessions')[0];
     expect(createCall.body).toMatchObject({
       case_id: SINGLE_CASE.id,
@@ -500,7 +505,7 @@ describe('/campo', () => {
     expect(
       backend.calls.some((call) => call.method === 'POST' && call.url.endsWith('/submit')),
     ).toBe(true);
-    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(1);
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(0);
   });
 
   it('no omite la actividad cuando el caso tiene varias y permite volver', async () => {
@@ -638,7 +643,8 @@ describe('/campo', () => {
     expect(screen.getByText('No pudimos enviar el reporte.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar envío' }));
-    expect(await screen.findByText('Reporte enviado. Sesión cerrada.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reporte enviado' })).toBeInTheDocument();
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(0);
 
     const createCalls = callsTo(backend.calls, 'POST', '/api/work-sessions');
     expect(createCalls).toHaveLength(3);
@@ -711,13 +717,13 @@ describe('/campo', () => {
     fireEvent.change(screen.getByLabelText(/^PIN/), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
 
-    expect(await screen.findByText('Reporte enviado. Sesión cerrada.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reporte enviado' })).toBeInTheDocument();
     const createCalls = callsTo(backend.calls, 'POST', '/api/work-sessions');
     expect(createCalls).toHaveLength(2);
     expect(createCalls[0].body.client_uuid).toBe(createCalls[1].body.client_uuid);
     expect(backend.sessions.size).toBe(1);
     expect(backend.sessions.get(100).estado).toBe('enviada');
-    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(1);
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(0);
   });
 
   it('ante 401 descarta los datos si ingresa otro trabajador', async () => {
@@ -792,5 +798,138 @@ describe('/campo', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(window.location.pathname).toBe('/campo');
     expect(screen.getByRole('heading', { name: 'Cantidad' })).toBeInTheDocument();
+  });
+
+  it('permite registrar dos reportes seguidos con identificadores nuevos y sin datos del anterior', async () => {
+    goToCampo();
+    const backend = setupBackend();
+    await renderCampo();
+    await goToSummary({ quantity: '2,5', novelty: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+    expect(await screen.findByRole('heading', { name: 'Reporte enviado' })).toBeInTheDocument();
+    expect(backend.sessions.size).toBe(1);
+    expect(backend.sessions.get(100).estado).toBe('enviada');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a mis casos' }));
+    expect(await screen.findByRole('heading', { name: 'Elige el caso' })).toBeInTheDocument();
+    expect(backend.casesRequests).toBe(2);
+
+    selectCase();
+    expect(await screen.findByRole('heading', { name: 'Cantidad' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Cantidad/)).toHaveValue('');
+    fireEvent.change(screen.getByLabelText(/^Cantidad/), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Fotos' })).toBeInTheDocument();
+    expect(screen.getByText('0 de 10 fotos')).toBeInTheDocument();
+    addPhotoFiles(1, 'segunda');
+    await screen.findByText('1 de 10 fotos');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByRole('heading', { name: '¿Hubo novedad?' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Sí')).not.toBeChecked();
+    expect(screen.getByLabelText('No')).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText('No'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument();
+    expect(screen.getByText('7 M²')).toBeInTheDocument();
+    expect(screen.queryByText('2,5 M²')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+    expect(await screen.findByRole('heading', { name: 'Reporte enviado' })).toBeInTheDocument();
+
+    expect(backend.sessions.size).toBe(2);
+    expect([...backend.sessions.values()].every((session) => session.estado === 'enviada')).toBe(
+      true,
+    );
+    const createCalls = callsTo(backend.calls, 'POST', '/api/work-sessions');
+    expect(createCalls).toHaveLength(2);
+    const [firstUuid, secondUuid] = createCalls.map((call) => call.body.client_uuid);
+    expect(firstUuid).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(secondUuid).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(secondUuid).not.toBe(firstUuid);
+    expect(createCalls[1].body).toMatchObject({
+      case_id: SINGLE_CASE.id,
+      catalog_item_id: ACTIVITY_ONE.id,
+      cantidad: '7',
+      tiene_novedad: false,
+    });
+    const uploadCalls = backend.calls.filter((call) => call.url.includes('/files'));
+    expect(uploadCalls).toHaveLength(2);
+    const uploadKeys = uploadCalls.map(
+      (call) => call.options.headers['Idempotency-Key'],
+    );
+    expect(new Set(uploadKeys).size).toBe(2);
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(0);
+  });
+
+  it('muestra Salir en el flujo autenticado y cierra la sesión sin datos sin pedir confirmación', async () => {
+    goToCampo();
+    const backend = setupBackend();
+    await renderCampo();
+    expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument();
+
+    await login();
+    await screen.findByRole('heading', { name: 'Elige el caso' });
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(await screen.findByRole('heading', { name: 'Nombre y PIN' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('');
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(1);
+  });
+
+  it('pide confirmación al salir con datos sin enviar y permite cancelar o descartar', async () => {
+    goToCampo();
+    const backend = setupBackend();
+    await renderCampo();
+    await login();
+    await screen.findByRole('heading', { name: 'Elige el caso' });
+    selectCase();
+    await screen.findByRole('heading', { name: 'Cantidad' });
+    fireEvent.change(screen.getByLabelText(/^Cantidad/), { target: { value: '3' } });
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'Tienes un reporte sin enviar. ¿Quieres salir y descartarlo?',
+    );
+    expect(screen.getByRole('heading', { name: 'Cantidad' })).toBeInTheDocument();
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(0);
+
+    confirmSpy.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(await screen.findByRole('heading', { name: 'Nombre y PIN' })).toBeInTheDocument();
+    expect(callsTo(backend.calls, 'POST', '/api/auth/logout')).toHaveLength(1);
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('');
+  });
+
+  it('deshabilita Salir mientras se envía el reporte', async () => {
+    goToCampo();
+    let releaseCreate;
+    setupBackend({
+      createHandler: () =>
+        new Promise((resolve) => {
+          releaseCreate = () =>
+            resolve(apiError(500, 'INTERNAL_ERROR', 'Fallo simulado.'));
+        }),
+    });
+    await renderCampo();
+    await goToSummary();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Salir' })).toBeDisabled();
+    });
+
+    await act(async () => {
+      releaseCreate();
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText('No pudimos enviar el reporte.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir' })).not.toBeDisabled();
   });
 });
